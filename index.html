@@ -61,6 +61,8 @@ svg.ch{width:100%;height:auto;display:block}
 .restbar{background:#17332e;border:1px solid #2fc4a5;border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:8px;position:relative;overflow:hidden}
 .restbar .t{font-size:24px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
 .restbar .pg{position:absolute;left:0;bottom:0;height:3px;background:var(--ac2)}
+.anim{width:100%;height:auto;display:block}.anim .fa{animation:fa 1.7s step-end infinite}.anim .fb{animation:fb 1.7s step-end infinite}@keyframes fa{0%{opacity:1}50%{opacity:0}}@keyframes fb{0%{opacity:0}50%{opacity:1}}
+.animbox{background:#18201f;border:1px solid var(--line);border-radius:14px;padding:6px;max-width:320px;margin:12px auto 4px}
 .pimg{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}
 .thumb{width:64px;flex:none;cursor:pointer}.thumb svg{width:100%;height:auto;display:block}
 .mus{font-size:12px;color:var(--mut)}
@@ -68,7 +70,7 @@ svg.ch{width:100%;height:auto;display:block}
 #trun .tl{font-size:18px;letter-spacing:3px;font-weight:700;opacity:.85}
 #trun .tt{font-size:96px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
 #trun .tn{font-size:26px;font-weight:700}
-#trun .tb{width:min(50vw,210px);background:#0f1514;border-radius:16px;padding:8px}#trun .tb svg{width:100%;height:auto;display:block}
+#trun .tb{width:min(72vw,300px);background:#0f1514;border-radius:16px;padding:8px}#trun .tb svg{width:100%;height:auto;display:block}
 #trun .tprog{width:100%;height:6px;background:#ffffff30;border-radius:4px;overflow:hidden}#trun .tprog i{display:block;height:100%;background:#fff;width:0}
 #trun.flash{animation:fl .6s 2}
 @keyframes fl{0%,100%{filter:none}50%{filter:brightness(2)}}
@@ -185,7 +187,11 @@ legraise|Fótalyftur í rá|1.2|1|bar|abs||0
 lyingraise|Fótalyftur liggjandi|1.3|1|bw|abs||0
 deadbug|Dead bug|1.3|1|bw|abs||0
 mountain|Fjallaklifur|1.4|1|bw|abs||0
-cablecrunch|Kviðkreppur í kaðli|0.6|0|mach|abs||0`.split('\n').map(l=>{const a=l.split('|');return{id:a[0],name:a[1],g:+a[2],bw:a[3]==='1',eq:a[4].split(','),p:a[5].split(','),s:a[6]?a[6].split(','):[],c:a[7]==='1',grp:GRP[a[5].split(',')[0]]}});
+cablecrunch|Kviðkreppur í kaðli|0.6|0|mach|abs||0
+backextfloor|Bakfettur á gólfi|1.2|1|bw|upback|glutes|0
+swimmer|Sundmaður|1.2|1|bw|upback|glutes,shoulders|0
+ytw|Y-lyftur liggjandi|1.1|1|bw|upback|shoulders|0
+catcow|Köttur og kýr|1.1|1|bw|upback|abs|0`.split('\n').map(l=>{const a=l.split('|');return{id:a[0],name:a[1],g:+a[2],bw:a[3]==='1',eq:a[4].split(','),p:a[5].split(','),s:a[6]?a[6].split(','):[],c:a[7]==='1',grp:GRP[a[5].split(',')[0]]}});
 
 /* ---- Vöðvamynd (einfölduð, framan og aftan) ---- */
 function body(p,s){
@@ -222,9 +228,157 @@ function body(p,s){
 const exImg=ex=>body(ex.p||[],ex.s||[]);
 const thumb=ex=>`<div class="thumb" data-act="muscle" data-v="${ex.id}">${exImg(ex)}</div>`;
 function muscTxt(ex){const a=ex.p.map(m=>MU[m]).join(', '),b=ex.s.map(m=>MU[m]).join(', ');return (a?'Aðal: '+a:'')+(b?' · Aukalega: '+b:'')}
+/* ---- Skýringarmyndir: tvær stellingar sem skiptast á ---- */
+const ANL={T:22,Th:19,S:19,U:13,F:13};
+const dirv=a=>[Math.sin(a*Math.PI/180),Math.cos(a*Math.PI/180)];
+const FL=94;
+function figJoints(p){
+  const d=(o,a,l)=>{const v=dirv(a);return [o[0]+v[0]*l,o[1]+v[1]*l]};
+  const hip=[0,0],sh=d(hip,p.t,ANL.T);sh[1]-=p.lift||0;
+  const el=d(sh,p.ua,ANL.U),ha=d(el,p.fa,ANL.F);
+  const kn=d(hip,p.th,ANL.Th),an=d(kn,p.sh,ANL.S),to=d(an,p.ft==null?90:p.ft,6);
+  const el2=d(sh,p.ua2==null?p.ua:p.ua2,ANL.U),ha2=d(el2,p.fa2==null?p.fa:p.fa2,ANL.F);
+  const kn2=d(hip,p.th2==null?p.th:p.th2,ANL.Th),an2=d(kn2,p.sh2==null?p.sh:p.sh2,ANL.S),to2=d(an2,p.ft2==null?(p.ft==null?90:p.ft):p.ft2,6);
+  const J={hip,sh,el,ha,kn,an,to,el2,ha2,kn2,an2,to2};
+  const ax=p.a||{k:'foot',x:50,y:FL-2};
+  const ref={foot:an,hand:ha,hip:hip,elbow:el}[ax.k];
+  const dx=ax.x-ref[0],dy=ax.y-ref[1];
+  for(const k in J)J[k]=[J[k][0]+dx,J[k][1]+dy];
+  return J;
+}
+const MSEG={shoulders:['u'],biceps:['u'],triceps:['u'],chest:['t'],abs:['t'],lats:['t'],upback:['t'],quads:['th'],hams:['th'],glutes:['th','hip'],calves:['sh']};
+function figSvg(p,eq,P,S2){
+  const J=figJoints(p),f=n=>n.toFixed(1);
+  const col=seg=>{for(const m of P)if((MSEG[m]||[]).includes(seg))return '#2fc4a5';for(const m of S2)if((MSEG[m]||[]).includes(seg))return '#2fc4a580';return '#3a4a48'};
+  const ln=(a,b,c,w)=>`<line x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+  const dim='#222d2c';
+  let o='';
+  // fjarlægir útlimir (dekkri)
+  o+=ln(J.hip,J.kn2,dim,6.5)+ln(J.kn2,J.an2,dim,5.5)+ln(J.an2,J.to2,dim,4)+ln(J.sh,J.el2,dim,5.5)+ln(J.el2,J.ha2,dim,4.5);
+  // búnaður aftan við
+  (eq||[]).forEach(e=>{o+=eqSvg(e,J,f,true)});
+  o+=ln(J.hip,J.sh,col('t'),10);
+  o+=`<circle cx="${f(J.hip[0])}" cy="${f(J.hip[1])}" r="5.5" fill="${col('hip')}"/>`;
+  o+=ln(J.hip,J.kn,col('th'),7.5)+ln(J.kn,J.an,col('sh'),6)+ln(J.an,J.to,'#3a4a48',4.5);
+  o+=ln(J.sh,J.el,col('u'),6.5)+ln(J.el,J.ha,'#3a4a48',5);
+  const v=dirv(p.t),hd=[J.sh[0]+v[0]*9,J.sh[1]+v[1]*9];
+  o+=`<circle cx="${f(hd[0])}" cy="${f(hd[1])}" r="5.2" fill="#46585a"/>`;
+  (eq||[]).forEach(e=>{o+=eqSvg(e,J,f,false)});
+  return o;
+}
+function eqSvg(e,J,f,back){
+  const [k,...a]=e.split(':'),n=(a[0]||'').split(',').map(Number);
+  if(back){
+    if(k==='torsoBench'){const v=dirv(0),h=J.hip,s=J.sh;const dx=s[0]-h[0],dy=s[1]-h[1],L=Math.hypot(dx,dy)+14,ux=dx/L*(L),uy=dy/L*(L);
+      const nx=-dy/Math.hypot(dx,dy),ny=dx/Math.hypot(dx,dy);const side=(ny<0?-1:1)*-1; const off=8;
+      const ox=Math.abs(nx)*0+ (nx*off*(ny>0?-1:1)),oy=Math.abs(ny)*off;
+      return `<line x1="${f(h[0]+ox-4)}" y1="${f(h[1]+8)}" x2="${f(s[0]+ox-(dx>0?-6:6))}" y2="${f(s[1]+8)}" stroke="#2e3b3a" stroke-width="5" stroke-linecap="round"/><line x1="${f(h[0]-2)}" y1="${f(h[1]+10)}" x2="${f(h[0]-2)}" y2="${FL}" stroke="#2e3b3a" stroke-width="3"/>`}
+    if(k==='bar')return `<line x1="${n[0]}" y1="${n[1]}" x2="${n[2]}" y2="${n[3]}" stroke="#93a3a0" stroke-width="2.5" stroke-linecap="round"/>`;
+    if(k==='wall')return `<line x1="${f(J.hip[0]-9)}" y1="${f(J.hip[1]-26)}" x2="${f(J.hip[0]-9)}" y2="${FL}" stroke="#4b5a58" stroke-width="3"/>`;
+    if(k==='cableU'){return `<line x1="${f(J.ha[0])}" y1="${f(J.ha[1])}" x2="${n[0]}" y2="2" stroke="#6b7c79" stroke-width="1.2"/>`}
+    if(k==='cableR'){return `<line x1="${f(J.ha[0])}" y1="${f(J.ha[1])}" x2="118" y2="${f(J.ha[1])}" stroke="#6b7c79" stroke-width="1.2"/>`}
+    if(k==='cableD'){return `<line x1="${f(J.ha[0])}" y1="${f(J.ha[1])}" x2="${n[0]}" y2="${FL}" stroke="#6b7c79" stroke-width="1.2"/>`}
+    return '';
+  }
+  if(k==='plate'){const c=J.ha;return `<circle cx="${f(c[0])}" cy="${f(c[1])}" r="5.5" fill="#8da09c" stroke="#e8eeec" stroke-width="1.2"/>`}
+  if(k==='dumb'){const c=J.ha;return `<circle cx="${f(c[0])}" cy="${f(c[1])}" r="3.6" fill="#8da09c" stroke="#e8eeec" stroke-width="1"/>`}
+  if(k==='plateSh'){const c=J.sh;return `<circle cx="${f(c[0]-2)}" cy="${f(c[1]-4)}" r="6" fill="#8da09c" stroke="#e8eeec" stroke-width="1.2"/>`}
+  if(k==='plateHip'){const c=J.hip;return `<circle cx="${f(c[0])}" cy="${f(c[1]-4)}" r="6" fill="#8da09c" stroke="#e8eeec" stroke-width="1.2"/>`}
+  return '';
+}
+const sp=(o,x)=>Object.assign({},o,x);
+const ST={t:180,th:0,sh:0,ua:0,fa:0},FOOT={k:'foot',x:46,y:FL-2};
+const LIE={k:'hip',x:60,y:FL-8};
+const PLK={k:'hand',x:84,y:FL-2};
+const PAT={
+ squat:{eq:['plateSh'],a:sp(ST,{ua:50,fa:190,a:FOOT}),b:sp(ST,{t:140,th:80,sh:-22,ua:50,fa:190,a:FOOT})},
+ bsquat:{eq:[],a:sp(ST,{ua:0,fa:0,a:FOOT}),b:sp(ST,{t:140,th:80,sh:-22,ua:90,fa:90,a:FOOT})},
+ goblet:{eq:['dumb'],a:sp(ST,{ua:30,fa:200,a:FOOT}),b:sp(ST,{t:150,th:78,sh:-20,ua:60,fa:170,a:FOOT})},
+ hinge:{eq:['plate'],a:sp(ST,{a:FOOT}),b:sp(ST,{t:112,th:25,sh:-6,a:FOOT})},
+ deadlift:{eq:['plate'],a:sp(ST,{t:128,th:58,sh:-10,a:FOOT}),b:sp(ST,{a:FOOT})},
+ bench:{eq:['torsoBench','plate'],a:{t:270,th:125,sh:25,ua:45,fa:185,a:LIE},b:{t:270,th:125,sh:25,ua:180,fa:180,a:LIE}},
+ incline:{eq:['torsoBench','plate'],a:{t:240,th:125,sh:25,ua:40,fa:175,a:LIE},b:{t:240,th:125,sh:25,ua:165,fa:165,a:LIE}},
+ benchfly:{eq:['torsoBench','dumb'],a:{t:270,th:125,sh:25,ua:100,fa:100,a:LIE},b:{t:270,th:125,sh:25,ua:180,fa:180,a:LIE}},
+ seatpress:{eq:[],a:{t:185,th:90,sh:0,ua:-30,fa:85,a:{k:'hip',x:56,y:70}},b:{t:185,th:90,sh:0,ua:90,fa:90,a:{k:'hip',x:56,y:70}}},
+ seatohp:{eq:[],a:{t:185,th:90,sh:0,ua:15,fa:180,a:{k:'hip',x:56,y:70}},b:{t:185,th:90,sh:0,ua:180,fa:180,a:{k:'hip',x:56,y:70}}},
+ ohp:{eq:['plate'],a:sp(ST,{ua:15,fa:180,a:FOOT}),b:sp(ST,{ua:180,fa:180,a:FOOT})},
+ pushup:{eq:[],a:{t:112,th:292,sh:292,ua:0,fa:0,a:PLK},b:{t:100,th:278,sh:278,ua:270,fa:0,a:PLK}},
+ plank:{eq:[],a:{t:100,th:280,sh:280,ua:0,fa:90,a:{k:'hand',x:84,y:FL-3}},same:1},
+ pullup:{eq:['bar:34,16,90,16'],a:{t:180,th:0,sh:-70,ua:180,fa:180,a:{k:'hand',x:62,y:16}},b:{t:180,th:0,sh:-70,ua:18,fa:168,a:{k:'hand',x:62,y:16}}},
+ dip:{eq:['bar:48,52,76,52'],a:{t:180,th:10,sh:-60,ua:0,fa:0,a:{k:'hand',x:62,y:52}},b:{t:170,th:10,sh:-60,ua:-35,fa:0,a:{k:'hand',x:62,y:52}}},
+ latpull:{eq:['cableU:62'],a:{t:190,th:90,sh:0,ua:170,fa:170,a:{k:'hip',x:58,y:72}},b:{t:190,th:90,sh:0,ua:12,fa:168,a:{k:'hip',x:58,y:72}}},
+ cablerow:{eq:['cableR'],a:{t:185,th:85,sh:95,ua:90,fa:90,a:{k:'hip',x:40,y:80}},b:{t:195,th:85,sh:95,ua:-70,fa:95,a:{k:'hip',x:40,y:80}}},
+ row:{eq:['plate'],a:sp(ST,{t:118,th:25,sh:-6,a:FOOT}),b:sp(ST,{t:118,th:25,sh:-6,ua:245,fa:0,a:FOOT})},
+ curl:{eq:['dumb'],a:sp(ST,{ua:3,a:FOOT}),b:sp(ST,{ua:3,fa:150,a:FOOT})},
+ cablecurl:{eq:['dumb','cableD:100'],a:sp(ST,{ua:3,a:FOOT}),b:sp(ST,{ua:3,fa:150,a:FOOT})},
+ pushdown:{eq:['cableU:62'],a:sp(ST,{ua:0,fa:120,a:FOOT}),b:sp(ST,{ua:0,fa:0,a:FOOT})},
+ tricext:{eq:['dumb'],a:sp(ST,{ua:180,fa:330,a:FOOT}),b:sp(ST,{ua:180,fa:180,a:FOOT})},
+ raise:{eq:['dumb'],a:sp(ST,{a:FOOT}),b:sp(ST,{ua:90,fa:90,a:FOOT})},
+ shrug:{eq:['dumb'],a:sp(ST,{a:FOOT}),b:sp(ST,{lift:5,a:FOOT})},
+ facepull:{eq:['cableR'],a:sp(ST,{ua:90,fa:90,a:FOOT}),b:sp(ST,{ua:265,fa:120,a:FOOT})},
+ sapull:{eq:['cableU:70'],a:sp(ST,{t:172,ua:150,fa:150,a:FOOT}),b:sp(ST,{t:172,ua:8,fa:8,a:FOOT})},
+ lunge:{eq:['dumb'],a:sp(ST,{a:FOOT}),b:sp(ST,{th:90,sh:0,th2:-15,sh2:-100,a:FOOT})},
+ calf:{eq:[],a:{t:180,th:0,sh:0,ua:0,fa:0,ft:90,a:{k:'hip',x:56,y:FL-39}},b:{t:180,th:0,sh:0,ua:0,fa:0,ft:35,a:{k:'hip',x:56,y:FL-45}}},
+ crunch:{eq:[],a:{t:270,th:125,sh:25,ua:200,fa:300,a:LIE},b:{t:235,th:125,sh:25,ua:200,fa:300,a:LIE}},
+ legraise:{eq:[],a:{t:270,th:90,sh:90,ua:90,fa:90,a:LIE},b:{t:270,th:172,sh:172,ua:90,fa:90,a:LIE}},
+ hangleg:{eq:['bar:34,16,90,16'],a:{t:180,th:0,sh:0,ua:180,fa:180,a:{k:'hand',x:62,y:16}},b:{t:188,th:92,sh:92,ua:180,fa:180,a:{k:'hand',x:62,y:16}}},
+ flutter:{eq:[],a:{t:262,th:100,sh:100,th2:122,sh2:122,ua:90,fa:90,a:LIE},b:{t:262,th:122,sh:122,th2:100,sh2:100,ua:90,fa:90,a:LIE}},
+ hollow:{eq:[],a:{t:250,th:98,sh:98,ua:270,fa:270,a:LIE},same:1},
+ bicycle:{eq:[],a:{t:245,th:135,sh:55,th2:100,sh2:100,ua:215,fa:290,a:LIE},b:{t:245,th:100,sh:100,th2:135,sh2:55,ua:215,fa:290,a:LIE}},
+ russian:{eq:[],a:{t:205,th:130,sh:60,ua:70,fa:70,a:{k:'hip',x:58,y:FL-10}},b:{t:205,th:130,sh:60,ua:115,fa:115,a:{k:'hip',x:58,y:FL-10}}},
+ deadbug:{eq:[],a:{t:270,th:172,sh:92,ua:180,fa:180,th2:172,sh2:92,a:LIE},b:{t:270,th:172,sh:92,ua:270,fa:270,th2:100,sh2:100,ua2:180,fa2:180,a:LIE}},
+ mountain:{eq:[],a:{t:112,th:292,sh:292,th2:60,sh2:290,ua:0,fa:0,a:PLK},b:{t:112,th:60,sh:290,th2:292,sh2:292,ua:0,fa:0,a:PLK}},
+ bridge:{eq:[],a:{t:272,th:130,sh:15,ua:90,fa:90,a:{k:'foot',x:70,y:FL-2}},b:{t:300,th:98,sh:5,ua:90,fa:90,a:{k:'foot',x:70,y:FL-2}}},
+ thrust:{eq:['plateHip'],a:{t:272,th:130,sh:15,ua:90,fa:90,a:{k:'foot',x:70,y:FL-2}},b:{t:300,th:98,sh:5,ua:90,fa:90,a:{k:'foot',x:70,y:FL-2}}},
+ sbridge:{eq:[],a:{t:272,th:130,sh:15,th2:130,sh2:15,ua:90,fa:90,a:{k:'foot',x:70,y:FL-2}},b:{t:300,th:98,sh:5,th2:170,sh2:170,ua:90,fa:90,a:{k:'foot',x:70,y:FL-2}}},
+ slidecurl:{eq:[],a:{t:300,th:98,sh:5,ua:90,fa:90,a:{k:'hip',x:58,y:FL-24}},b:{t:300,th:112,sh:112,ua:90,fa:90,a:{k:'hip',x:58,y:FL-24}}},
+ donkey:{eq:[],a:{t:90,th:0,sh:270,ua:0,fa:0,a:{k:'hand',x:84,y:FL-2}},b:{t:90,th:250,sh:180,ua:0,fa:0,a:{k:'hand',x:84,y:FL-2}}},
+ legext:{eq:[],a:{t:180,th:90,sh:0,ua:90,fa:100,a:{k:'hip',x:48,y:66}},b:{t:180,th:90,sh:90,ua:90,fa:100,a:{k:'hip',x:48,y:66}}},
+ legcurl:{eq:[],a:{t:180,th:90,sh:90,ua:90,fa:100,a:{k:'hip',x:48,y:66}},b:{t:180,th:90,sh:-25,ua:90,fa:100,a:{k:'hip',x:48,y:66}}},
+ legpress:{eq:[],a:{t:235,th:130,sh:40,ua:90,fa:90,a:{k:'hip',x:34,y:74}},b:{t:235,th:105,sh:100,ua:90,fa:90,a:{k:'hip',x:34,y:74}}},
+ wallsit:{eq:['wall'],a:{t:180,th:90,sh:0,ua:30,fa:20,a:{k:'foot',x:60,y:FL-2}},same:1},
+ cablecrunch:{eq:['cableU:48'],a:{t:182,th:0,sh:270,ua:150,fa:215,a:{k:'hip',x:48,y:70}},b:{t:135,th:0,sh:270,ua:150,fa:215,a:{k:'hip',x:48,y:70}}},
+ jacks:{eq:[],a:sp(ST,{a:FOOT}),b:sp(ST,{ua:170,fa:175,th:12,sh:12,th2:-12,sh2:-12,a:FOOT})},
+ highknees:{eq:[],a:sp(ST,{th:100,sh:10,ua:60,fa:250,ua2:-40,fa2:90,a:{k:'hip',x:56,y:FL-42}}),b:sp(ST,{th2:100,sh2:10,th:0,sh:0,ua:-40,fa:90,ua2:60,fa2:250,a:{k:'hip',x:56,y:FL-42}})},
+ burpee:{eq:[],a:sp(ST,{t:140,th:80,sh:-22,ua:90,fa:90,a:FOOT}),b:{t:112,th:292,sh:292,ua:0,fa:0,a:PLK}},
+ superman:{eq:[],a:{t:90,th:270,sh:270,ua:90,fa:90,a:{k:'hip',x:46,y:FL-9}},b:{t:104,th:256,sh:256,ua:104,fa:104,a:{k:'hip',x:46,y:FL-9}}},
+ cobra:{eq:[],a:{t:90,th:270,sh:270,ua:60,fa:250,a:{k:'hip',x:46,y:FL-9}},b:{t:118,th:270,sh:270,ua:60,fa:250,a:{k:'hip',x:46,y:FL-9}}},
+ swimmer:{eq:[],a:{t:98,th:258,sh:258,th2:270,sh2:270,ua:104,fa:104,ua2:90,fa2:90,a:{k:'hip',x:46,y:FL-9}},b:{t:98,th:270,sh:270,th2:258,sh2:258,ua:90,fa:90,ua2:104,fa2:104,a:{k:'hip',x:46,y:FL-9}}},
+ ytw:{eq:[],a:{t:90,th:270,sh:270,ua:90,fa:90,a:{k:'hip',x:46,y:FL-9}},b:{t:108,th:262,sh:262,ua:125,fa:125,a:{k:'hip',x:46,y:FL-9}}},
+ revsnow:{eq:[],a:{t:100,th:270,sh:270,ua:270,fa:270,a:{k:'hip',x:46,y:FL-9}},b:{t:100,th:270,sh:270,ua:100,fa:100,a:{k:'hip',x:46,y:FL-9}}},
+ birddog:{eq:[],a:{t:90,th:0,sh:270,ua:0,fa:0,a:{k:'hand',x:84,y:FL-2}},b:{t:90,th:0,sh:270,th2:268,sh2:268,ua:0,fa:0,ua2:92,fa2:92,a:{k:'hand',x:84,y:FL-2}}},
+ catcow:{eq:[],a:{t:84,th:0,sh:270,ua:0,fa:0,a:{k:'hand',x:84,y:FL-2}},b:{t:100,th:0,sh:270,ua:0,fa:0,a:{k:'hand',x:84,y:FL-2}}}
+};
+const AMAP={
+ bench:'bench',closegrip:'bench',dbpress:'bench',incline:'incline',dbincline:'incline',chestpress:'seatpress',bandpress:'seatpress',fly:'benchfly',cablefly:'raise',
+ pushup:'pushup',declpush:'pushup',widepush:'pushup',diamond:'pushup',pike:'pushup',burpee:'burpee',dips:'dip',benchdip:'dip',
+ pullup:'pullup',chinup:'pullup',latpull:'latpull',bandpull:'latpull',straightarm:'sapull',
+ dbrow:'row',invrow:'row',row:'row',cablerow:'cablerow',bandrow:'cablerow',facepull:'facepull',revfly:'row',
+ deadlift:'deadlift',rdl:'hinge',dbrdl:'hinge',sglrdl:'hinge',shrug:'shrug',dbshrug:'shrug',
+ ohp:'ohp',dbohp:'ohp',machohp:'seatohp',lateral:'raise',cablelateral:'raise',frontraise:'raise',bandlateral:'raise',
+ curl:'curl',dbcurl:'curl',hammer:'curl',cablecurl:'cablecurl',bandcurl:'curl',
+ pushdown:'pushdown',bandpushdown:'pushdown',skull:'tricext',tricext:'tricext',
+ squat:'squat',goblet:'goblet',bodysquat:'bsquat',sumo:'bsquat',jumpsquat:'bsquat',sidelunge:'bsquat',legpress:'legpress',
+ lunge:'lunge',bwlunge:'lunge',bulgarian:'lunge',stepup:'lunge',legext:'legext',legcurl:'legcurl',slidecurl:'slidecurl',wallsit:'wallsit',
+ hipthrust:'thrust',dbthrust:'thrust',bridge:'bridge',sbridge:'sbridge',donkey:'donkey',cablekick:'donkey',
+ calf:'calf',dbcalf:'calf',bwcalf:'calf',
+ crunch:'crunch',legraise:'hangleg',lyingraise:'legraise',deadbug:'deadbug',mountain:'mountain',cablecrunch:'cablecrunch',plank:'plank',sideplank:'plank',hollow:'hollow',flutter:'flutter',bicycle:'bicycle',russian:'russian',
+ jacks:'jacks',highknees:'highknees',superman:'superman',birddog:'birddog',reversesnow:'revsnow',
+ backextfloor:'cobra',swimmer:'swimmer',ytw:'ytw',catcow:'catcow'
+};
+function animSvg(ex){
+  const k=AMAP[ex.id];if(!k)return '';const pt=PAT[k];if(!pt)return '';
+  const P=ex.p||[],S2=ex.s||[];
+  const fr=(p)=>figSvg(p,pt.eq,P,S2);
+  const a=fr(pt.a);
+  const inner=pt.same?`<g>${a}</g>`:`<g class="fa">${a}</g><g class="fb">${fr(pt.b)}</g>`;
+  return `<svg class="anim" viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg"><line x1="4" y1="${FL}" x2="116" y2="${FL}" stroke="#2e3b3a" stroke-width="1.5"/>${inner}</svg>`;
+}
+
 function muscleModal(id){
   const ex=getEx(id);
   modal(`<div class="row"><h1 class="sp" style="margin:0">${esc(ex.name)}</h1><button class="sm" data-act="mclose2">Loka</button></div>
+  ${animSvg(ex)?`<div class="mut" style="margin-top:10px">Svona gerirðu æfinguna</div><div class="animbox">${animSvg(ex)}</div>`:''}
   <div style="max-width:320px;margin:12px auto 4px">${body(ex.p,ex.s)}</div><div class="mut" style="text-align:center;margin-bottom:12px">Framhlið · Bakhlið</div>
   <p><span class="badge" style="color:#2fc4a5;border-color:#2fc4a555">Aðal</span> ${ex.p.map(m=>MU[m]).join(', ')||'–'}</p>
   <p><span class="badge" style="color:#9be7d4;border-color:#9be7d455">Aukalega</span> ${ex.s.map(m=>MU[m]).join(', ')||'–'}</p>${ex.img?`<div class="mut" style="margin-top:12px">Viðmiðunarmynd af tækinu</div><img class="pimg" src="${ex.img}" style="max-width:220px;margin:6px 0;aspect-ratio:auto" alt="">`:''}`);
@@ -340,7 +494,7 @@ const ic=n=>`<svg class="ic" viewBox="0 0 24 24">${IC[n]}</svg>`;
 
 /* ---- Tímaæfing ---- */
 const TPRE=[
-  {name:'Kviður og bak',work:30,rest:15,rounds:2,g:[{f:['crunch','lyingraise','deadbug','mountain','plank','sideplank','bicycle','flutter','russian','hollow'],n:4},{f:['superman','birddog','reversesnow'],n:2}]},
+  {name:'Kviður og bak',work:30,rest:15,rounds:2,g:[{f:['crunch','lyingraise','deadbug','mountain','plank','sideplank','bicycle','flutter','russian','hollow'],n:4},{f:['superman','birddog','reversesnow','backextfloor','swimmer','ytw','catcow'],n:3}]},
   {name:'Fætur',work:40,rest:20,rounds:3,g:[{f:['bodysquat','bwlunge','jumpsquat','bulgarian','sumo','sidelunge','stepup','wallsit'],n:2},{f:['bridge','sbridge','donkey','sglrdl','slidecurl'],n:2},{f:['bwcalf'],n:1}]},
   {name:'Allur líkaminn',work:40,rest:20,rounds:3,g:[{f:['pushup','widepush','declpush','pike','diamond'],n:2},{f:['superman','birddog','reversesnow'],n:1},{f:['bodysquat','bwlunge','jumpsquat','sumo','bulgarian'],n:2},{f:['burpee','jacks','highknees','mountain'],n:1}]},
   {name:'Efri hluti',work:40,rest:20,rounds:3,g:[{f:['pushup','widepush','declpush','pike','diamond','benchdip'],n:3},{f:['superman','birddog','reversesnow'],n:2}]}
@@ -389,7 +543,7 @@ function paintRun(){
   const cfg={prep:['UNDIRBÚNINGUR','#3b4543'],work:['VINNA','#0f766e'],rest:['HVÍLD','#4b5563']}[st.t];
   el.style.background=cfg[1];
   el.innerHTML=`<div class="tl">${cfg[0]}</div><div class="tt" id="ttime"></div>
-  ${ex?`<div class="tn">${st.t==='work'?'':'Næst: '}${esc(ex.name)}</div><div class="tb">${body(ex.p,ex.s)}</div>`:''}
+  ${ex?`<div class="tn">${st.t==='work'?'':'Næst: '}${esc(ex.name)}</div><div class="tb">${animSvg(ex)||body(ex.p,ex.s)}</div>`:''}
   <div style="opacity:.8">${st.r?'Hringur '+st.r+' af '+S.tcfg.rounds:'Gerðu þig tilbúinn'}${st.t==='work'&&nx?' · Næst: '+esc(getEx(nx.ex).name):''}</div>
   <div class="tprog"><i id="tpg"></i></div>
   <div class="row" style="width:100%;gap:10px"><button class="sp" data-act="tPause">${ic('pause')}Hlé</button><button class="sp" data-act="tSkip">Sleppa${ic('skip')}</button><button class="sp dng" data-act="tQuit">Hætta</button></div>`;
