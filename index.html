@@ -511,7 +511,7 @@ function vTimed(){
   const rec=(S.tworkouts||[]).slice(-5).reverse();
   return `<h1>Tímaæfing</h1><p class="mut">Klukka segir þér hvað þú átt að gera og í hvað langan tíma.</p>
   <h2 style="margin-top:8px">Tilbúnir hringir</h2><div class="chips">${TPRE.map((p,i)=>`<div class="chip" data-act="tPre" data-v="${i}">${p.name}</div>`).join('')}</div>
-  <div class="card"><b>Æfingar í hring</b>${n?c.ex.map((id,i)=>{const ex=getEx(id);return `<div class="li"><div class="thumb" style="width:44px">${exImg(ex)}</div><span class="sp">${esc(ex.name)}</span><button class="sm dng" data-act="tDel" data-v="${i}">✕</button></div>`}).join(''):'<div class="mut" style="margin:8px 0">Veldu tilbúinn hring hér að ofan eða bættu við æfingum.</div>'}${c.pre!==undefined?'<button class="full gry" data-act="tShuf" style="margin-top:8px">'+ic('shuffle')+'Stokka æfingar aftur</button>':''}<button class="full" data-act="tAdd" style="margin-top:8px">+ Bæta við æfingu</button></div>
+  <div class="card"><b>Æfingar í hring</b>${n?c.ex.map((id,i)=>{const ex=getEx(id);return `<div class="li"><div class="thumb" style="width:44px" data-act="muscle" data-v="${id}">${exImg(ex)}</div><span class="sp" data-act="muscle" data-v="${id}" style="cursor:pointer">${esc(ex.name)}<div class="mus">Ýttu til að sjá hvernig</div></span><button class="sm" data-act="tSwap" data-v="${i}">Skipta</button><button class="sm dng" data-act="tDel" data-v="${i}">✕</button></div>`}).join(''):'<div class="mut" style="margin:8px 0">Veldu tilbúinn hring hér að ofan eða bættu við æfingum.</div>'}${c.pre!==undefined?'<button class="full gry" data-act="tShuf" style="margin-top:8px">'+ic('shuffle')+'Stokka æfingar aftur</button>':''}<button class="full" data-act="tAdd" style="margin-top:8px">+ Bæta við æfingu</button></div>
   <div class="card">${tStepper('work','Vinna','sek',5)}${tStepper('rest','Hvíld','sek',5)}${tStepper('rounds','Hringir','',1)}</div>
   <div class="card row"><span class="sp">Heildartími</span><b>${fmtT(tot)}</b></div>
   <button class="ok full" data-act="tStart" style="padding:16px;font-size:18px" ${n?'':'disabled'}>${ic('flame')}Byrja tímaæfingu</button>
@@ -704,16 +704,17 @@ function vMe(){
 /* ---- Gluggar ---- */
 function modal(html){$('#modal').innerHTML=`<div class="modal" data-act="mclose"><div class="sheet" id="sheet">${html}</div></div>`}
 function closeM(){$('#modal').innerHTML=''}
+const isSw=()=>pickMode==='swap'||pickMode==='tswap';
 let pickMode=null,pickSel=[],swapI=0,pickName='',pickPrev=null;
 function exPicker(mode,keep){
   pickMode=mode;pickPrev=null;if(!keep)pickSel=[];
-  modal(`<div class="row"><h1 class="sp" style="margin:0">${mode==='swap'?'Skipta um æfingu':'Veldu æfingar'}</h1><button class="sm" data-act="mclose2">Loka</button></div>
+  modal(`<div class="row"><h1 class="sp" style="margin:0">${(mode==='swap'||mode==='tswap')?'Skipta um æfingu':'Veldu æfingar'}</h1><button class="sm" data-act="mclose2">Loka</button></div>
   <input id="q" placeholder="Leita…" style="margin:10px 0">
-  <div id="plist"></div><button class="pri full" data-act="pickDone" style="margin-top:10px">${mode==='swap'?'Skipta':'Bæta við'}</button>`);
+  <div id="plist"></div><button class="pri full" data-act="pickDone" style="margin-top:10px">${(mode==='swap'||mode==='tswap')?'Skipta':'Bæta við'}</button>`);
   drawPick('');
 }
 function drawPick(q){
-  q=q.toLowerCase();const groups=[...new Set(allEx().map(e=>e.grp))];const sw=pickMode==='swap';
+  q=q.toLowerCase();const groups=[...new Set(allEx().map(e=>e.grp))];const sw=isSw();
   const nb=`<button class="full" data-act="newExP" style="margin-bottom:4px">+ Ný æfing${q?' „'+esc($('#q')?$('#q').value:q)+'“':' (texti eða mynd)'}</button>`;
   const list=groups.map(g=>{const l=allEx().filter(e=>e.grp===g&&(e.name.toLowerCase().includes(q)||(MU[(e.p||[])[0]]||'').toLowerCase().includes(q)));
     return l.length?`<div class="mut" style="margin-top:10px">${g}</div>`+l.map(e=>{const on=pickPrev===e.id,sel=pickSel.includes(e.id);
@@ -829,11 +830,12 @@ document.addEventListener('click',e=>{
   else if(act==='swapItem'){swapI=i;exPicker('swap')}
   else if(act==='pickDone'){
     if(pickMode==='planadd'){PE.ex.push(...pickSel);editPlanModal();return}
-    if(pickMode==='swap'){if(!pickSel.length){toast('Veldu æfingu');return}if(S.active)S.active.items[swapI]=mkItem(pickSel[0])}
+    if(pickMode==='tswap'){if(!pickSel.length){toast('Veldu æfingu');return}S.tcfg.ex[swapI]=pickSel[0];save();closeM();render();return}
+    if(isSw()){if(!pickSel.length){toast('Veldu æfingu');return}if(S.active)S.active.items[swapI]=mkItem(pickSel[0])}
     else if(pickMode==='timed'){pickSel.forEach(id=>S.tcfg.ex.push(id));delete S.tcfg.pre}else if(S.active)pickSel.forEach(id=>S.active.items.push(mkItem(id)));
     save();closeM();render()}
   else if(act==='prv'){pickPrev=pickPrev===v?null:v;drawPick($('#q').value)}
-  else if(act==='prvPick'){if(pickMode==='swap')pickSel=[v];else pickSel=pickSel.includes(v)?pickSel.filter(x=>x!==v):pickSel.concat(v);drawPick($('#q').value)}
+  else if(act==='prvPick'){if(isSw())pickSel=[v];else pickSel=pickSel.includes(v)?pickSel.filter(x=>x!==v):pickSel.concat(v);drawPick($('#q').value)}
   else if(act==='newExP'){const q=$('#q')?$('#q').value.trim():'';const pn=$('#pn');if(pn)pickName=pn.value;exFromPick=true;newExModal(q)}
   else if(act==='editPlan'){const p=S.plans.find(x=>x.id===v);PE={id:p.id,name:p.name,ex:p.ex.slice()};editPlanModal()}
   else if(act==='peUp'||act==='peDn'){const k=+v,d=act==='peUp'?-1:1;PE.name=$('#pn').value;[PE.ex[k],PE.ex[k+d]]=[PE.ex[k+d],PE.ex[k]];editPlanModal()}
@@ -873,6 +875,7 @@ document.addEventListener('click',e=>{
   else if(act==='tShuf'){S.tcfg.ex=tRoll(S.tcfg.pre);save();render()}
   else if(act==='tDel'){S.tcfg.ex.splice(+v,1);delete S.tcfg.pre;save();render()}
   else if(act==='tAdd')exPicker('timed');
+  else if(act==='tSwap'){swapI=+v;exPicker('tswap')}
   else if(act==='tAdj'){const [k,d]=v.split(':'),lim={work:[5,300],rest:[0,180],rounds:[1,10]}[k];S.tcfg[k]=Math.min(lim[1],Math.max(lim[0],S.tcfg[k]+num(d)));save();render()}
   else if(act==='tStart'){if(S.tcfg.ex.length)tStart()}
   else if(act==='tPause')tPause();
@@ -907,7 +910,7 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{
   const t=e.target;
   if(t.id==='xp'&&t.files[0]){$('#xpl').textContent='Hleð mynd…';readImg(t.files[0],(d,big)=>{xImg=d;ocrFill(big);$('#xpv').innerHTML=`<img class="pimg" src="${d}" style="max-width:220px;margin:6px auto;aspect-ratio:auto">`;$('#xpl').textContent='Skipta um mynd'})}
-  else if(t.dataset.pick){const id=t.dataset.pick;if(pickMode==='swap')pickSel=[id];else pickSel=t.checked?pickSel.concat(id):pickSel.filter(x=>x!==id)}
+  else if(t.dataset.pick){const id=t.dataset.pick;if(isSw())pickSel=[id];else pickSel=t.checked?pickSel.concat(id):pickSel.filter(x=>x!==id)}
   else if(t.dataset.act==='pgEx'){pgEx=t.value;render()}
   else if(t.dataset.act==='setBw')render();
   else if(t.dataset.act==='autoRest'){S.autoRest=t.checked;save()}
