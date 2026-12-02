@@ -704,9 +704,9 @@ function vMe(){
 /* ---- Gluggar ---- */
 function modal(html){$('#modal').innerHTML=`<div class="modal" data-act="mclose"><div class="sheet" id="sheet">${html}</div></div>`}
 function closeM(){$('#modal').innerHTML=''}
-let pickMode=null,pickSel=[],swapI=0,pickName='';
+let pickMode=null,pickSel=[],swapI=0,pickName='',pickPrev=null;
 function exPicker(mode,keep){
-  pickMode=mode;if(!keep)pickSel=[];
+  pickMode=mode;pickPrev=null;if(!keep)pickSel=[];
   modal(`<div class="row"><h1 class="sp" style="margin:0">${mode==='swap'?'Skipta um æfingu':'Veldu æfingar'}</h1><button class="sm" data-act="mclose2">Loka</button></div>
   <input id="q" placeholder="Leita…" style="margin:10px 0">
   <div id="plist"></div><button class="pri full" data-act="pickDone" style="margin-top:10px">${mode==='swap'?'Skipta':'Bæta við'}</button>`);
@@ -716,11 +716,13 @@ function drawPick(q){
   q=q.toLowerCase();const groups=[...new Set(allEx().map(e=>e.grp))];const sw=pickMode==='swap';
   const nb=`<button class="full" data-act="newExP" style="margin-bottom:4px">+ Ný æfing${q?' „'+esc($('#q')?$('#q').value:q)+'“':' (texti eða mynd)'}</button>`;
   const list=groups.map(g=>{const l=allEx().filter(e=>e.grp===g&&(e.name.toLowerCase().includes(q)||(MU[(e.p||[])[0]]||'').toLowerCase().includes(q)));
-    return l.length?`<div class="mut" style="margin-top:10px">${g}</div>`+l.map(e=>`<label class="li"><input type="${sw?'radio':'checkbox'}" name="pk" data-pick="${e.id}" ${pickSel.includes(e.id)?'checked':''}><div class="thumb" style="width:48px">${exImg(e)}</div><span class="sp">${esc(e.name)}<div class="mus">${MU[(e.p||[])[0]]||''}</div></span></label>`).join(''):''}).join('');
+    return l.length?`<div class="mut" style="margin-top:10px">${g}</div>`+l.map(e=>{const on=pickPrev===e.id,sel=pickSel.includes(e.id);
+      return `<div class="li" style="padding:0;gap:0"><label class="li" style="flex:1;border:0"><input type="${sw?'radio':'checkbox'}" name="pk" data-pick="${e.id}" ${sel?'checked':''}><div class="thumb" style="width:48px">${exImg(e)}</div><span class="sp">${esc(e.name)}<div class="mus">${MU[(e.p||[])[0]]||''}</div></span></label><button class="sm${on?' pri':''}" data-act="prv" data-v="${e.id}" style="flex:none">${on?'Loka':'Sýna'}</button></div>`
+      +(on?`<div style="padding:6px 0 10px;border-bottom:1px solid var(--line)">${animSvg(e)?`<div class="animbox" style="margin:0 auto">${animSvg(e)}</div>`:`<div style="max-width:260px;margin:0 auto">${body(e.p||[],e.s||[])}</div>`}<div class="mus" style="text-align:center;margin:6px 0">${muscTxt(e)}</div><button class="full ${sel?'':'pri'}" data-act="prvPick" data-v="${e.id}">${sel?'Taka úr vali':(sw?'Velja þessa':'Velja þessa æfingu')}</button></div>`:'')}).join(''):''}).join('');
   $('#plist').innerHTML=nb+(list||'<div class="mut" style="margin:10px 0">Engin æfing fannst – búðu hana til með hnappnum hér að ofan.</div>')+(list?'':'');
 }
 function newPlanModal(keep,name){
-  pickMode='plan';if(!keep)pickSel=[];
+  pickMode='plan';pickPrev=null;if(!keep)pickSel=[];
   modal(`<div class="row"><h1 class="sp" style="margin:0">Ný áætlun</h1><button class="sm" data-act="mclose2">Loka</button></div>
   <input id="pn" placeholder="Nafn, t.d. Brjóst og þríhöfði" value="${esc(name||'')}" style="margin:10px 0"><input id="q" placeholder="Leita að æfingu…" style="margin-bottom:6px"><div id="plist"></div>
   <button class="pri full" data-act="planSave" style="margin-top:10px">Vista áætlun</button>`);
@@ -830,6 +832,8 @@ document.addEventListener('click',e=>{
     if(pickMode==='swap'){if(!pickSel.length){toast('Veldu æfingu');return}if(S.active)S.active.items[swapI]=mkItem(pickSel[0])}
     else if(pickMode==='timed'){pickSel.forEach(id=>S.tcfg.ex.push(id));delete S.tcfg.pre}else if(S.active)pickSel.forEach(id=>S.active.items.push(mkItem(id)));
     save();closeM();render()}
+  else if(act==='prv'){pickPrev=pickPrev===v?null:v;drawPick($('#q').value)}
+  else if(act==='prvPick'){if(pickMode==='swap')pickSel=[v];else pickSel=pickSel.includes(v)?pickSel.filter(x=>x!==v):pickSel.concat(v);drawPick($('#q').value)}
   else if(act==='newExP'){const q=$('#q')?$('#q').value.trim():'';const pn=$('#pn');if(pn)pickName=pn.value;exFromPick=true;newExModal(q)}
   else if(act==='editPlan'){const p=S.plans.find(x=>x.id===v);PE={id:p.id,name:p.name,ex:p.ex.slice()};editPlanModal()}
   else if(act==='peUp'||act==='peDn'){const k=+v,d=act==='peUp'?-1:1;PE.name=$('#pn').value;[PE.ex[k],PE.ex[k+d]]=[PE.ex[k+d],PE.ex[k]];editPlanModal()}
